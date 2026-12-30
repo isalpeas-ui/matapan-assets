@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matapan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#16313d">
 <title>Matapan · Πάγια</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -147,6 +152,39 @@ details.card summary::after{content:"＋";float:right;color:var(--ink-2)}
 details.card[open] summary::after{content:"－"}
 .fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:25;border-radius:99px;min-height:52px;padding:0 18px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .view-img{max-width:100%;border-radius:8px}
+/* ===== Tablet & desktop (iPad portrait and up) ===== */
+.cols{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+@media(hover:hover){.item:hover,.agenda a:hover{background:color-mix(in srgb,var(--olive) 6%,var(--card))}.btn:hover:not(:disabled){border-color:var(--olive)}.btn.ghost:hover:not(:disabled){background:var(--bg-2);border-color:transparent}nav.tabs a:hover{color:var(--olive)}}
+@media(min-width:768px){
+  body{padding-bottom:24px;padding-left:calc(92px + env(safe-area-inset-left))}
+  .wrap{max-width:1180px;padding:0 24px}
+  header.top .wrap{min-height:64px}
+  main{padding:24px 0 32px}
+  nav.tabs{top:0;right:auto;bottom:0;width:calc(92px + env(safe-area-inset-left));padding:14px 0 14px env(safe-area-inset-left);border-top:0;border-right:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;gap:6px}
+  nav.tabs a{width:76px;min-height:60px;justify-content:center;border-radius:12px;padding:8px 2px;font-size:.72rem}
+  nav.tabs a.on{background:color-mix(in srgb,var(--olive) 12%,var(--card))}
+  nav.tabs a.cam{order:-1;margin:0 0 14px;width:60px;height:60px;min-height:60px;border-color:var(--card)}
+  .hero{margin:-24px 0 0;padding:32px 28px 68px;border-radius:0 0 20px 20px}
+  .hero h1{font-size:2.2rem;max-width:30ch}
+  .kpis.float{margin-left:20px;margin-right:20px}
+  .kpi b{font-size:1.9rem}
+  .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols .list{grid-template-columns:1fr}
+  .item .t{white-space:normal}
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .form-grid>*{margin-top:0!important}
+  .form-grid>.full,.form-grid>h1,.form-grid>p,.form-grid>.err,.form-grid>.row{grid-column:1/-1}
+  .card .list{grid-template-columns:1fr}
+  .toast{bottom:24px;left:calc(50% + 46px)}
+  .fab{bottom:24px;right:24px}
+  .chips{flex-wrap:wrap;overflow:visible}
+  .photos img{width:112px;height:112px}
+  .modal{max-width:560px}
+}
+@media(min-width:1180px){
+  .list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cols .list,.card .list{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -406,13 +444,15 @@ route(/^\/$/, async (el) => {
       <div class="kpi"><b>${soon.length}</b><span>σέρβις σε 30 ημ.</span></div>
       <div class="kpi"><b class="${lost30 ? "bad" : ""}">${lost30}</b><span>σπασμένα/χαμένα 30 ημ.</span></div>
     </div>
-    ${need ? `<div class="sec-h"><h2>Θέλουν προσοχή</h2></div><div class="list">
+    <div class="cols">
+    ${need ? `<div><div class="sec-h"><h2>Θέλουν προσοχή</h2></div><div class="list">
       ${broken.map((e) => eqRow(e, e.status === "out_of_service" ? "bad" : "warn", svcPill(e))).join("")}
       ${overdue.map((e) => eqRow(e, "bad", svcPill(e))).join("")}
       ${low.map((s) => `<a class="item tone-warn" href="#/st/${s.id}"><div class="body"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="t">${esc(s.name)}</span><span class="small" style="color:var(--warn);font-weight:700;font-variant-numeric:tabular-nums">${s.qty_current} / ${s.par_level}</span></div>${s.spec ? `<div class="s">${esc(s.spec)}</div>` : ""}${parBar(s.qty_current, s.par_level)}</div></a>`).join("")}
-    </div>` : ""}
-    <div class="sec-h"><h2>Επόμενες 30 ημέρες</h2></div>
-    ${agenda.length ? `<div class="agenda">${agenda.map((x) => `<a href="${x.href}">${chip(x.d)}<div class="body"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></div></a>`).join("")}</div>` : `<div class="card empty small">Τίποτα προγραμματισμένο για τις επόμενες 30 ημέρες.</div>`}
+    </div></div>` : ""}
+    <div><div class="sec-h"><h2>Επόμενες 30 ημέρες</h2></div>
+    ${agenda.length ? `<div class="agenda">${agenda.map((x) => `<a href="${x.href}">${chip(x.d)}<div class="body"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></div></a>`).join("")}</div>` : `<div class="card empty small">Τίποτα προγραμματισμένο για τις επόμενες 30 ημέρες.</div>`}</div>
+    </div>
   </div>`;
 });
 
@@ -479,7 +519,7 @@ route(/^\/eq\/(new|[0-9a-f-]{36})(?:\?(.*))?$/, async (el, id, qs) => {
       <div id="aiout" class="small"></div>
     </div>
 
-    <form id="ef" class="stack" autocomplete="off">
+    <form id="ef" class="stack form-grid" autocomplete="off">
       <div class="card stack">
         <label class="f">Όνομα ${srcTag("name")}<input name="name" required value="${esc(e.name)}" placeholder="π.χ. Ψυγείο πάγκου μπαρ"></label>
         <div class="grid2">
@@ -911,7 +951,7 @@ route(/^\/set$/, async (el) => {
     sb.from("ai_usage").select("cost_usd,feature,ok").gte("created_at", monthStart.toISOString()),
   ]);
   const U = use.data || []; const spent = U.reduce((s, r) => s + Number(r.cost_usd || 0), 0);
-  el.innerHTML = `<div class="stack">
+  el.innerHTML = `<div class="stack form-grid">
     <h1>Ρυθμίσεις</h1>
     <div class="card stack"><h2>Εξαγωγή</h2><p class="small muted">Αρχεία CSV που ανοίγουν στο Excel.</p>
       <div class="row"><button class="btn" id="x1">Μηχανήματα</button><button class="btn" id="x2">Σκεύη</button><button class="btn" id="x3">Ιστορικό σέρβις</button></div></div>
