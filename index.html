@@ -157,6 +157,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 /* ===================== ΡΥΘΜΙΣΕΙΣ ===================== */
 const SUPABASE_URL = "https://nyewzkhpyscikppirefl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FN7lcyYJKY4yt6L8E9Afaw_JRyaoJBv";
+let RECOVERY = location.hash.includes("type=recovery");
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ===================== Βοηθητικά ===================== */
@@ -286,6 +287,7 @@ async function render() {
   const h = location.hash.slice(1) || "/";
   $$("nav.tabs a[data-r]").forEach((a) => a.classList.toggle("on", h === a.dataset.r || (a.dataset.r !== "/" && h.startsWith(a.dataset.r))));
   const main = $("main");
+  if (!main) return;
   for (const [re, fn] of routes) {
     const m = h.match(re);
     if (m) {
@@ -328,12 +330,21 @@ function loginView(msg = "") {
       <label class="f">Κωδικός<input type="password" name="pw" autocomplete="current-password" minlength="8" required></label>
       <div class="err" id="le">${esc(msg)}</div>
       <button class="btn primary block" id="lb">Σύνδεση</button>
+      <button type="button" class="btn ghost block small" id="lr">Ξέχασα τον κωδικό</button>
       <button type="button" class="btn ghost block small" id="ls">Πρώτη φορά; Δημιουργία λογαριασμού</button>
     </form>
     <p class="small muted">Ο πρώτος λογαριασμός γίνεται διαχειριστής. Οι επόμενοι χρειάζεται πρώτα να προστεθούν από τις Ρυθμίσεις.</p>
   </div>`;
   let signup = false;
   $("#ls").onclick = () => { signup = !signup; $("#lb").textContent = signup ? "Δημιουργία λογαριασμού" : "Σύνδεση"; $("#ls").textContent = signup ? "Έχω ήδη λογαριασμό" : "Πρώτη φορά; Δημιουργία λογαριασμού"; };
+  $("#lr").onclick = () => {
+    const email = $("#lf").email.value.trim().toLowerCase();
+    if (!email) return ($("#le").textContent = "Γράψε πρώτα το e-mail σου και ξαναπάτα «Ξέχασα τον κωδικό».");
+    busy($("#lr"), async () => {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      $("#le").textContent = error ? error.message : "Αν υπάρχει λογαριασμός με αυτό το e-mail, σου στείλαμε link για νέο κωδικό. Άνοιξέ το σε αυτή τη συσκευή.";
+    });
+  };
   $("#lf").onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(e.target), email = f.get("email").trim().toLowerCase(), password = f.get("pw");
@@ -949,10 +960,35 @@ route(/^\/set$/, async (el) => {
   $("#x3").onclick = async () => csv("matapan-service", [["done_on", "Ημερομηνία"], ["equipment", "Μηχάνημα", (r) => r.equipment ? `${r.equipment.code} ${r.equipment.name}` : ""], ["kind", "Τύπος", (r) => SVC[r.kind]], ["description", "Περιγραφή"], ["technician", "Τεχνικός"], ["cost", "Κόστος"]], check(await sb.from("service_log").select("*, equipment(code,name)").order("done_on", { ascending: false })));
 });
 
+function newPasswordView() {
+  $("#app").innerHTML = `
+  <div class="login stack">
+    <div class="logo" style="font-size:1.6rem">Matapan<small style="font-size:.85rem">Πάγια &amp; εξοπλισμός</small></div>
+    <form class="card stack" id="nf">
+      <h2>Νέος κωδικός</h2>
+      <label class="f">Νέος κωδικός<input type="password" name="pw" autocomplete="new-password" minlength="8" required></label>
+      <label class="f">Επανάληψη<input type="password" name="pw2" autocomplete="new-password" minlength="8" required></label>
+      <div class="err" id="ne"></div>
+      <button class="btn primary block" id="nb">Αποθήκευση κωδικού</button>
+    </form>
+  </div>`;
+  $("#nf").onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if (f.get("pw") !== f.get("pw2")) return ($("#ne").textContent = "Οι δύο κωδικοί δεν είναι ίδιοι.");
+    busy($("#nb"), async () => {
+      const { error } = await sb.auth.updateUser({ password: f.get("pw") });
+      if (error) return ($("#ne").textContent = error.message);
+      RECOVERY = false; location.hash = ""; boot();
+    });
+  };
+}
+
 /* ===================== Εκκίνηση ===================== */
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return loginView();
+  if (!session) return loginView(RECOVERY ? "Το link έληξε ή χρησιμοποιήθηκε ήδη. Ζήτησε καινούργιο." : "");
+  if (RECOVERY) return newPasswordView();
   S.user = session.user;
   await loadRefs();
   if (!S.me) {
@@ -962,7 +998,7 @@ async function boot() {
   }
   shell(); render();
 }
-sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") loginView(); });
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") loginView(); if (ev === "PASSWORD_RECOVERY") { RECOVERY = true; newPasswordView(); } });
 boot();
 </script>
 </body>
